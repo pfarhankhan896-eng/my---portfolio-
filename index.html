@@ -954,40 +954,125 @@
     }
 
     /* ═══════════════════════════════════════
-       [NEW] LOADING SCREEN
+       VIDEO INTRO  (TalkingIntro — video version)
     ═══════════════════════════════════════ */
-    #loader {
+    #intro-overlay {
       position: fixed;
       inset: 0;
       z-index: 99999;
-      background: #0d0d0d;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 2.5rem 3rem;
+      background: #000;
+      overflow: hidden;
+      transition: opacity .8s ease, visibility .8s ease;
+    }
+    #intro-overlay.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Full-viewport video */
+    #intro-video {
+      position: absolute;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+    }
+
+    /* Skip button — top right */
+    #intro-skip-btn {
+      position: absolute;
+      top: 1.2rem;
+      right: 1.4rem;
+      z-index: 10;
+      font-family: var(--mono);
+      font-size: .72rem;
+      letter-spacing: .05em;
+      padding: .45rem 1rem;
+      border: 1px solid rgba(255,255,255,.35);
+      background: rgba(0,0,0,.5);
+      color: rgba(255,255,255,.85);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: color .2s, border-color .2s;
+    }
+    #intro-skip-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Mute/unmute button — bottom right */
+    #intro-mute-btn {
+      position: absolute;
+      bottom: 1.2rem;
+      right: 1.4rem;
+      z-index: 10;
+      font-family: var(--mono);
+      font-size: .72rem;
+      padding: .45rem .8rem;
+      border: 1px solid rgba(255,255,255,.3);
+      background: rgba(0,0,0,.5);
+      color: rgba(255,255,255,.85);
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: color .2s, border-color .2s;
+    }
+    #intro-mute-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* "Tap to hear me" unmute CTA — centred over video */
+    #intro-sound-hint {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
       font-family: var(--mono);
       font-size: clamp(.8rem, 2vw, 1rem);
-      color: #ccc;
-      transition: opacity .5s ease, visibility .5s ease;
+      color: #fff;
+      background: rgba(255,79,31,.78);
+      border: 1px solid rgba(255,255,255,.3);
+      padding: .7rem 1.6rem;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      cursor: pointer;
+      white-space: nowrap;
+      animation: hintPulse 2s ease-in-out infinite;
+      letter-spacing: .04em;
     }
-    #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-    .ld-line { margin: .22rem 0; min-height: 1.4em; }
-    .ld-prompt { color: var(--accent); }
-    .ld-bar-wrap { display: flex; align-items: center; gap: .8rem; }
-    .ld-bar {
-      height: 4px;
-      width: 0;
-      background: var(--accent);
-      transition: width .6s ease;
-      flex: 0 0 160px;
+    #intro-sound-hint.hidden { display: none; }
+    @keyframes hintPulse {
+      0%, 100% { opacity: .85; transform: translate(-50%,-50%) scale(1); }
+      50%       { opacity: 1;   transform: translate(-50%,-50%) scale(1.03); }
     }
-    .ld-bar.full { width: 160px; }
-    .ld-cursor {
-      display: inline-block;
-      width: .55em; height: .9em;
-      background: var(--accent);
-      vertical-align: text-bottom;
-      animation: blink .9s step-end infinite;
+
+    /* Captions bar — bottom centre */
+    #intro-caption {
+      position: absolute;
+      bottom: clamp(3.5rem, 8vh, 5.5rem);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      max-width: min(640px, 90vw);
+      text-align: center;
+      font-family: var(--serif);
+      font-size: clamp(1rem, 2.4vw, 1.3rem);
+      font-weight: 300;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0,0,0,.9), 0 0 32px rgba(0,0,0,.7);
+      background: rgba(0,0,0,.38);
+      padding: .5rem 1.2rem;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      min-height: 2.2em;
+      transition: opacity .3s;
+    }
+    #intro-caption:empty { opacity: 0; }
+
+    /* Reduced-motion — skip to end immediately */
+    @media (prefers-reduced-motion: reduce) {
+      #intro-overlay { transition: none; }
     }
 
     /* ═══════════════════════════════════════
@@ -1184,13 +1269,32 @@
 </head>
 
 <body>
-  <!-- ══════════════ [NEW] LOADING SCREEN ══════════════ -->
-  <div id="loader" role="status" aria-live="polite" aria-label="Loading portfolio">
-    <div class="ld-line"><span class="ld-prompt">&gt; </span><span id="ld-t0"></span><span class="ld-cursor" aria-hidden="true"></span></div>
-    <div class="ld-line" id="ld-l1" style="display:none"><span class="ld-prompt">&gt; </span><span id="ld-t1"></span></div>
-    <div class="ld-line" id="ld-l2" style="display:none"><span class="ld-bar-wrap"><span class="ld-bar" id="ld-bar1"></span><span id="ld-t2"></span></span></div>
-    <div class="ld-line" id="ld-l3" style="display:none"><span class="ld-bar-wrap"><span class="ld-bar" id="ld-bar2"></span><span id="ld-t3"></span></span></div>
-    <div class="ld-line" id="ld-l4" style="display:none"><span class="ld-bar-wrap"><span class="ld-bar" id="ld-bar3"></span><span id="ld-t4"></span></span></div>
+  <!-- ══════════════ VIDEO INTRO ══════════════ -->
+  <div id="intro-overlay" role="dialog" aria-modal="true" aria-label="Portfolio introduction">
+
+    <!-- Full-screen video — autoplay attempted unmuted; JS falls back to muted if blocked -->
+    <video
+      id="intro-video"
+      src="public/assets/intro.mp4"
+      poster="public/assets/farhaan.jpg"
+      autoplay
+      playsinline
+      preload="auto"
+      aria-label="Farhaan Khan talking intro video"
+    ></video>
+
+    <!-- Skip — top right -->
+    <button id="intro-skip-btn" aria-label="Skip introduction">Skip →</button>
+
+    <!-- Tap-to-hear CTA — centred, shown while muted -->
+    <div id="intro-sound-hint" role="button" tabindex="0" aria-label="Tap to hear sound">🔊 Tap to hear me</div>
+
+    <!-- Captions — bottom centre, timed by JS -->
+    <div id="intro-caption" aria-live="polite"></div>
+
+    <!-- Mute/unmute — bottom right -->
+    <button id="intro-mute-btn" aria-label="Unmute video">🔇</button>
+
   </div>
 
   <!-- Cursor -->
@@ -1930,67 +2034,112 @@
     }
 
     /* ══════════════════════════════════════════════════
-       [NEW] LOADING SCREEN
+       VIDEO INTRO  (TalkingIntro — video version)
+       Captions timed to video playback.
+       Tap-to-unmute fallback for autoplay policy.
     ══════════════════════════════════════════════════ */
-    (function initLoader() {
-      // Show only once per session
-      let seen = false;
-      try { seen = !!sessionStorage.getItem('fk_loaded'); } catch(e) {}
-      const loader = document.getElementById('loader');
-      if (!loader) return;
-      if (seen) { loader.style.display = 'none'; return; }
-
-      // Prevent scroll while loading
-      document.body.style.overflow = 'hidden';
+    (function TalkingIntro() {
+      const overlay   = document.getElementById('intro-overlay');
+      const video     = document.getElementById('intro-video');
+      const skipBtn   = document.getElementById('intro-skip-btn');
+      const muteBtn   = document.getElementById('intro-mute-btn');
+      const soundHint = document.getElementById('intro-sound-hint');
+      const caption   = document.getElementById('intro-caption');
+      if (!overlay || !video) return;
 
       const rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ── Caption cues: [startSec, endSec, text] ──
+         Adjust times once you know your video's exact timings. */
+      const CUES = [
+        [0.5,  3.5,  "Hi, this is Farhaan Khan 👋"],
+        [3.8,  6.5,  "Welcome to my portfolio!"],
+        [6.8,  10.0, "Let me show you what I've built."],
+      ];
+      let captionTimer = null;
+
+      function updateCaption() {
+        const t = video.currentTime;
+        let active = '';
+        for (const [s, e, text] of CUES) {
+          if (t >= s && t < e) { active = text; break; }
+        }
+        if (caption.textContent !== active) caption.textContent = active;
+      }
+
+      /* ── Finish: fade out overlay ── */
+      let finished = false;
+      function onFinish() {
+        if (finished) return;
+        finished = true;
+        video.pause();
+        clearInterval(captionTimer);
+        caption.textContent = '';
+        overlay.classList.add('hide');
+        overlay.addEventListener('transitionend', () => overlay.remove(), { once: true });
+      }
+
+      skipBtn.addEventListener('click', e => { e.stopPropagation(); onFinish(); });
+      video.addEventListener('ended', onFinish);
+
+      /* ── Error logging ── */
+      video.addEventListener('error', () => {
+        const err = video.error;
+        console.error('[TalkingIntro] Video error:', err ? `code ${err.code} — ${err.message}` : 'unknown error');
+      });
+
+      /* ── Mute toggle ── */
+      let userMuted = false;
+      function setMute(mute) {
+        userMuted = mute;
+        video.muted = mute;
+        muteBtn.textContent = mute ? '🔇' : '🔊';
+        muteBtn.setAttribute('aria-label', mute ? 'Unmute video' : 'Mute video');
+      }
+      muteBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        setMute(!userMuted);
+        // Hide hint when user manually unmutes
+        if (!userMuted) soundHint.classList.add('hidden');
+      });
+
+      /* ── Unmute + restart on first interaction ── */
+      function unlockAudio() {
+        if (!video.muted && !userMuted) return; // already with sound
+        setMute(false);
+        video.currentTime = 0;
+        video.play().catch(() => {});
+        soundHint.classList.add('hidden');
+        ['click','touchstart','keydown'].forEach(ev =>
+          document.removeEventListener(ev, unlockAudio));
+      }
+      soundHint.addEventListener('click',      unlockAudio);
+      soundHint.addEventListener('touchstart', unlockAudio, { passive: true });
+      soundHint.addEventListener('keydown',    e => { if (e.key === 'Enter' || e.key === ' ') unlockAudio(); });
+
+      /* ── Attempt autoplay WITH sound ── */
+      video.play().then(() => {
+        // Autoplay with sound succeeded
+        soundHint.classList.add('hidden');
+        setMute(false);
+      }).catch(() => {
+        // Browser blocked sound — play muted, wait for interaction
+        video.muted = true;
+        video.play().catch(() => {});   // muted autoplay always works
+        // Show hint; register interaction listeners
+        ['click','touchstart','keydown'].forEach(ev =>
+          document.addEventListener(ev, unlockAudio, { once: true, passive: true }));
+      });
+
+      /* ── Caption polling ── */
       if (rm) {
-        // Instant dismiss for reduced-motion users
-        loader.classList.add('hide');
-        document.body.style.overflow = '';
-        try { sessionStorage.setItem('fk_loaded', '1'); } catch(e) {}
+        // Reduced-motion: skip video, show captions as quick text, then finish
+        caption.textContent = CUES.map(c => c[2]).join(' · ');
+        setTimeout(onFinish, 100);
         return;
       }
+      captionTimer = setInterval(updateCaption, 100);
 
-      function typeInto(el, text, speed, cb) {
-        let i = 0;
-        const id = setInterval(() => {
-          el.textContent += text[i++];
-          if (i >= text.length) { clearInterval(id); if (cb) cb(); }
-        }, speed);
-      }
-
-      function show(id) { document.getElementById(id).style.display = ''; }
-      function bar(id)  { setTimeout(() => document.getElementById(id).classList.add('full'), 50); }
-
-      // Sequence
-      typeInto(document.getElementById('ld-t0'), 'initializing farhaan.model...', 28, () => {
-        setTimeout(() => {
-          show('ld-l1');
-          typeInto(document.getElementById('ld-t1'), 'model loaded. starting training loop.', 22, () => {
-            setTimeout(() => {
-              show('ld-l2'); bar('ld-bar1');
-              typeInto(document.getElementById('ld-t2'), 'epoch 1/3 — loading skills... loss: 0.21', 18, () => {
-                setTimeout(() => {
-                  show('ld-l3'); bar('ld-bar2');
-                  typeInto(document.getElementById('ld-t3'), 'epoch 2/3 — loading projects... loss: 0.07', 18, () => {
-                    setTimeout(() => {
-                      show('ld-l4'); bar('ld-bar3');
-                      typeInto(document.getElementById('ld-t4'), 'epoch 3/3 — ready. accuracy: 99.2%', 18, () => {
-                        setTimeout(() => {
-                          loader.classList.add('hide');
-                          document.body.style.overflow = '';
-                          try { sessionStorage.setItem('fk_loaded', '1'); } catch(e) {}
-                        }, 420);
-                      });
-                    }, 300);
-                  });
-                }, 300);
-              });
-            }, 240);
-          });
-        }, 200);
-      });
     })();
 
     /* ══════════════════════════════════════════════════
